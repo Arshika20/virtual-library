@@ -49,9 +49,9 @@ export async function POST(request: NextRequest) {
         }
 
         // 3. Upload to Vercel Blob
-        const blob = await put(file.name, file, {
-            access: 'public',
-        });
+    const blob = await put(file.name, file, {
+  access: 'public',
+});
 
         const resource = await prisma.resource.create({
             data: {

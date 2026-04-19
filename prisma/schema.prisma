@@ -39,7 +39,7 @@ model Specialization {
 enum Role {
   
   STUDENT
-  ADMIN
+  FACULTY
 }
 
 model User {

@@ -15,16 +15,77 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  // ✅ Validation errors
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
+  // ✅ Email validation
+  const validateEmail = (value: string) => {
+    const normalized = value.trim().toLowerCase();
+    if (!normalized) {
+      setEmailError('Email is required');
+      return false;
+    }
+    const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+    if (!emailRegex.test(normalized)) {
+      setEmailError('Invalid email format');
+      return false;
+    }
+    setEmailError('');
+    return true;
+  };
+
+  // ✅ Password validation
+  const validatePassword = (value: string) => {
+    if (!value) {
+      setPasswordError('Password is required');
+      return false;
+    }
+    if (value.length < 8) {
+      setPasswordError('Password must be at least 8 characters');
+      return false;
+    }
+    if (!/[A-Z]/.test(value)) {
+      setPasswordError('Password must include at least one uppercase letter');
+      return false;
+    }
+    if (!/[a-z]/.test(value)) {
+      setPasswordError('Password must include at least one lowercase letter');
+      return false;
+    }
+    if (!/[0-9]/.test(value)) {
+      setPasswordError('Password must include at least one number');
+      return false;
+    }
+    if (!/[!@#$%^&*]/.test(value)) {
+      setPasswordError('Password must include at least one special character (!@#$%^&*)');
+      return false;
+    }
+    setPasswordError('');
+    return true;
+  };
+
   const handleSignup = async (e: any) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
+
+    // ✅ Run validations before submitting
+    const isEmailValid = validateEmail(email);
+    const isPasswordValid = validatePassword(password);
+    if (!isEmailValid || !isPasswordValid) return;
+
+    setLoading(true);
 
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, role }),
+        body: JSON.stringify({
+          name,
+          email: email.trim().toLowerCase(),
+          password,
+          role,
+        }),
       });
 
       const data = await res.json();
@@ -52,7 +113,6 @@ export default function SignupPage() {
           background: #0f0f0f;
         }
 
-        /* ── Left panel ── */
         .signup-left {
           flex: 1;
           display: flex;
@@ -122,7 +182,6 @@ export default function SignupPage() {
           max-width: 300px;
         }
 
-        /* Perks list */
         .perks {
           position: relative; z-index: 1;
           display: flex; flex-direction: column; gap: 16px;
@@ -145,7 +204,6 @@ export default function SignupPage() {
         }
         .perk-text span { font-size: 12px; color: #444; font-weight: 300; }
 
-        /* ── Right form panel ── */
         .signup-right {
           width: min(500px, 100%);
           display: flex;
@@ -170,26 +228,6 @@ export default function SignupPage() {
         }
         .form-header p { font-size: 14px; color: #555; font-weight: 300; }
 
-        /* Google button */
-        .btn-google {
-          width: 100%;
-          padding: 12px;
-          background: #181818;
-          border: 1px solid #2a2a2a;
-          border-radius: 10px;
-          color: #888;
-          font-family: 'DM Sans', sans-serif;
-          font-size: 13px; font-weight: 400;
-          cursor: pointer;
-          display: flex; align-items: center; justify-content: center; gap: 10px;
-          transition: border-color 0.2s, color 0.2s, background 0.2s;
-          margin-bottom: 24px;
-        }
-        .btn-google:hover:not(:disabled) {
-          border-color: #3a3a3a; color: #ccc; background: #1c1c1c;
-        }
-        .btn-google:disabled { opacity: 0.5; cursor: not-allowed; }
-
         .divider {
           display: flex; align-items: center; gap: 14px;
           margin-bottom: 24px;
@@ -197,7 +235,6 @@ export default function SignupPage() {
         .divider-line { flex: 1; height: 1px; background: #1e1e1e; }
         .divider-text { font-size: 12px; color: #3a3a3a; letter-spacing: 0.06em; }
 
-        /* Form fields */
         .field { margin-bottom: 18px; }
         .field-label {
           display: block;
@@ -228,6 +265,19 @@ export default function SignupPage() {
           box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
         }
         .field-input.has-icon { padding-right: 44px; }
+        .field-input.input-error {
+          border-color: #ef4444;
+          box-shadow: 0 0 0 3px rgba(239,68,68,0.1);
+        }
+
+        .field-error {
+          margin-top: 6px;
+          font-size: 12px;
+          color: #f87171;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+        }
 
         .eye-btn {
           position: absolute; right: 12px; top: 50%;
@@ -239,7 +289,6 @@ export default function SignupPage() {
         }
         .eye-btn:hover { color: #888; }
 
-        /* Role selector */
         .role-grid {
           display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
           margin-top: 2px;
@@ -281,7 +330,6 @@ export default function SignupPage() {
         }
         .role-card.active .role-label { color: #c4b5fd; }
 
-        /* Error */
         .error-box {
           display: flex; align-items: center; gap: 8px;
           background: rgba(239,68,68,0.08);
@@ -298,7 +346,6 @@ export default function SignupPage() {
           60% { transform: translateX(6px); }
         }
 
-        /* Submit */
         .btn-submit {
           width: 100%; margin-top: 24px;
           padding: 14px;
@@ -429,29 +476,45 @@ export default function SignupPage() {
               </div>
             </div>
 
+            {/* ✅ Email field with validation */}
             <div className="field">
               <label className="field-label">Email Address</label>
               <div className="input-wrap">
                 <input
                   type="email"
-                  className="field-input"
+                  className={`field-input ${emailError ? 'input-error' : ''}`}
                   placeholder="jane@university.edu"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    validateEmail(e.target.value);
+                  }}
                   required
                 />
               </div>
+              {emailError && (
+                <p className="field-error">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  {emailError}
+                </p>
+              )}
             </div>
 
+            {/* ✅ Password field with validation */}
             <div className="field">
               <label className="field-label">Password</label>
               <div className="input-wrap">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className="field-input has-icon"
+                  className={`field-input has-icon ${passwordError ? 'input-error' : ''}`}
                   placeholder="Min. 8 characters"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    validatePassword(e.target.value);
+                  }}
                   required
                 />
                 <button
@@ -474,6 +537,14 @@ export default function SignupPage() {
                   )}
                 </button>
               </div>
+              {passwordError && (
+                <p className="field-error">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  {passwordError}
+                </p>
+              )}
             </div>
 
             <div className="field">
